@@ -1,0 +1,12 @@
+{
+  "name": "themes-plugin",
+  "displayName": "Theme Studio",
+  "description": "Custom UI themes, animated rainbow/neon borders, pixel companions, and custom icons/club crests for Antigravity Desktop via live CDP sidecar.",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open Theme Studio to customize colors, borders, and icons",
+    "Switch Antigravity theme to Midnight Rainbow with pixel companions",
+    "Reset Antigravity custom UI theme back to original default"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "display_name": "Theme Studio",
+  "description": "Zero-dependency Go CDP daemon and live Theme Studio UI for customizing Antigravity Desktop colors, GPU-composited borders, sidebar, chat composer, pixel companions, and custom icons/club crests.",
+  "command": "./theme-daemon",
+  "args": [],
+  "restart_policy": "always",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "Theme Studio",
+    "views": [
+      {
+        "title": "Theme Studio",
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE"
+      }
+    ]
+  }
+}

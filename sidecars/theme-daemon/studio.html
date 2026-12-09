@@ -1,0 +1,1186 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tùy chỉnh giao diện Antigravity</title>
+<style>
+  :root {
+    --bg: #161822; --panel: #1e2130; --panel-2: #262a3d; --border: #333852;
+    --text: #e8ecf7; --muted: #939bb5; --accent: #8caaee; --danger: #f43f5e; --ok: #34d399; --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font: 400 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100%; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 12px 12px 44px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 9px 11px; border-radius: 11px; background: var(--panel); border: 1px solid var(--border);
+    position: sticky; top: 8px; z-index: 20;
+  }
+  .title { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13.5px; }
+  .dot-ring { width: 13px; height: 13px; border-radius: 50%; background: linear-gradient(135deg, #ff5e7e, #ffc371, #2ee59d, #38bdf8, #a78bfa); flex-shrink: 0; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted);
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+  .status-dot.ok { background: var(--ok); }
+  .lite-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-top: 9px; padding: 8px 11px; border-radius: 10px;
+    background: color-mix(in srgb, var(--warn) 14%, var(--panel));
+    border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border)); font-size: 12px;
+  }
+  .lite-banner.show { display: flex; }
+  .cdp-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-top: 9px; padding: 8px 11px; border-radius: 10px;
+    background: color-mix(in srgb, var(--danger) 14%, var(--panel));
+    border: 1px solid color-mix(in srgb, var(--danger) 48%, var(--border)); font-size: 12px;
+  }
+  .cdp-banner.show { display: flex; }
+  .tabs { display: flex; gap: 5px; margin: 10px 0; overflow-x: auto; padding-bottom: 2px; }
+  .tab { border: 1px solid var(--border); background: var(--panel); color: var(--muted); padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .tab:hover { color: var(--text); border-color: var(--accent); }
+  .tab.active { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); color: var(--text); border-color: var(--accent); }
+  .section { display: none; }
+  .section.active { display: block; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 11px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 9px; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; }
+  .preset-card { border: 1px solid var(--border); background: var(--panel-2); color: var(--text); border-radius: 10px; padding: 9px; cursor: pointer; text-align: left; }
+  .preset-card:hover, .preset-card.active { border-color: var(--accent); }
+  .preset-card.active { box-shadow: inset 0 0 0 1px var(--accent); }
+  .swatches { display: flex; gap: 4px; margin-bottom: 6px; }
+  .swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
+  .preset-name { font-weight: 600; font-size: 12.5px; }
+  .preset-badge { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 7px; }
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; }
+  .field label { font-size: 12px; }
+  .field small { display: block; font-size: 10.5px; color: var(--muted); }
+  .field-col { display: flex; flex-direction: column; gap: 5px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
+  input[type="color"] { width: 30px; height: 24px; border: 1px solid var(--border); border-radius: 6px; background: transparent; cursor: pointer; padding: 0; }
+  input[type="text"], select, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 4px 7px; font: inherit; font-size: 12px; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  textarea { width: 100%; min-height: 110px; font-family: ui-monospace, monospace; font-size: 12px; resize: vertical; }
+  .btn { border: 1px solid var(--border); background: var(--panel-2); color: var(--text); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 500; cursor: pointer; }
+  .btn.sm { padding: 3px 7px; font-size: 11px; border-radius: 6px; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #111524; border-color: var(--accent); font-weight: 600; }
+  .btn.danger { border-color: color-mix(in srgb, var(--danger) 55%, var(--border)); color: #fda4af; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; }
+  .icon-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; font-size: 10.5px; color: var(--muted); text-align: center; }
+  .icon-tile:hover { border-color: var(--accent); color: var(--text); }
+  .icon-tile.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel-2)); color: var(--text); }
+  .icon-tile img { width: 26px; height: 26px; object-fit: contain; }
+  .icon-del { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; border: none; background: rgba(0,0,0,0.65); color: #fda4af; font-size: 11px; line-height: 16px; cursor: pointer; padding: 0; }
+  .ridge-preview {
+    position: relative; min-height: 46px; border-radius: 10px 10px 4px 4px;
+    background: var(--bg); border: 1px solid var(--border); border-bottom: 2px solid var(--accent);
+    display: flex; align-items: flex-end; justify-content: space-between; padding: 6px 12px 4px; gap: 8px; margin-bottom: 9px;
+  }
+  .ridge-preview-group { display: flex; align-items: flex-end; gap: 8px; min-height: 28px; }
+  .ridge-preview img { object-fit: contain; }
+  .ridge-item-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin-bottom: 5px;
+  }
+  .ridge-item-left { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; }
+  .ridge-item-left img { width: 22px; height: 22px; object-fit: contain; }
+  .ridge-item-controls { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .pill-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .pill-seg button { border: none; background: var(--bg); color: var(--muted); font-size: 10.5px; padding: 2px 6px; cursor: pointer; }
+  .pill-seg button.active { background: var(--accent); color: #111524; font-weight: 600; }
+  .toast { position: fixed; bottom: 12px; right: 12px; background: var(--panel-2); border: 1px solid var(--accent); color: var(--text); padding: 6px 11px; border-radius: 8px; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 150ms; z-index: 99; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="title">
+      <span class="dot-ring"></span>
+      <span>Theme Studio</span>
+      <span class="status-pill"><span id="cdpDot" class="status-dot"></span><span id="cdpText">Đang kết nối…</span></span>
+    </div>
+    <div class="btn-row">
+      <button id="liteBtn" class="btn" title="Tắt toàn bộ hiệu ứng động, 0% GPU">Siêu nhẹ: TẮT</button>
+      <button id="toggleBtn" class="btn">Giao diện: BẬT</button>
+      <button id="resetBtn" class="btn danger">Mặc định gốc</button>
+    </div>
+  </div>
+
+  <div id="liteBanner" class="lite-banner">
+    <span>⚡ Đang bật <b>Chế độ siêu nhẹ</b> — tất cả hiệu ứng động (xoay viền, tia sáng, nhún icon) đang tạm dừng.</span>
+    <button id="disableLiteNow" class="btn sm primary">Bật lại Animation</button>
+  </div>
+
+  <div id="cdpBanner" class="cdp-banner">
+    <span>🔌 <b>Mất kết nối CDP (port 9229):</b> Antigravity hiện mở chưa kèm cờ debug. Hãy <b>Quit hẳn và mở lại Antigravity</b> — plugin sẽ tự động kết nối và áp dụng giao diện ngay!</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="presets">Mẫu có sẵn</button>
+    <button class="tab" data-tab="favorites">Yêu thích ★</button>
+    <button class="tab" data-tab="borders">Viền & Hiệu ứng</button>
+    <button class="tab" data-tab="icons">Icon & Hình nền</button>
+    <button class="tab" data-tab="colors">Màu sắc</button>
+    <button class="tab" data-tab="layout">Bố cục & Chữ</button>
+    <button class="tab" data-tab="css">CSS & Sao lưu</button>
+  </div>
+
+  <!-- TAB 1: MẪU CÓ SẴN -->
+  <div id="tab-presets" class="section active">
+    <div class="card">
+      <h3>Bộ giao diện nhanh <span style="font-weight:400;color:var(--muted)">1 chạm áp dụng ngay</span></h3>
+      <div id="presetGrid" class="preset-grid"></div>
+    </div>
+    <div class="card">
+      <h3>Chỉnh nhanh</h3>
+      <div class="grid-2">
+        <div class="field"><label>Nền sáng / tối</label><select id="qMode"><option value="dark">Tối (Dark)</option><option value="light">Sáng (Light)</option></select></div>
+        <div class="field"><label>Animation mục chọn</label><select id="qActiveAnim"><option value="spin">Xoay 360°</option><option value="comet">Tia sáng chạy vòng</option><option value="wave">Sóng màu ngang</option><option value="pulse">Nhịp thở phát sáng</option><option value="static">Đứng yên</option></select></div>
+        <div class="field"><label>Animation thanh chat</label><select id="qCompAnim"><option value="static">Đứng yên</option><option value="wave">Sóng màu ngang</option><option value="comet">Tia sáng chạy vòng</option><option value="spin">Xoay 360°</option><option value="pulse">Nhịp thở phát sáng</option></select></div>
+        <div class="field"><label>Nút Giao diện góc phải</label><input id="qShowFab" type="checkbox"/></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: YÊU THÍCH & CHỐNG CHAT NHẦM -->
+  <div id="tab-favorites" class="section">
+    <div class="card">
+      <h3>Chống chat nhầm & Giao diện Yêu thích</h3>
+      <div class="grid-2">
+        <div class="field"><label>Bật cuộc trò chuyện Yêu thích</label><input id="fEnabled" type="checkbox"/></div>
+        <div class="field"><label>Hiện nút sao ☆/★ trên sidebar</label><input id="fShowStar" type="checkbox"/></div>
+        <div class="field-col"><label>Kiểu nổi bật trên sidebar</label><select id="fRowStyle">
+          <option value="left-bar">Thanh màu bên trái</option>
+          <option value="border">Viền màu bao quanh</option>
+          <option value="glow">Viền phát sáng nổi bật</option>
+          <option value="tint">Phủ nền màu nhẹ</option>
+        </select></div>
+        <div class="field-col"><label>Icon mặc định</label><select id="fDefIcon">
+          <option value="★">★ Ngôi sao</option>
+          <option value="🔥">🔥 Quan trọng</option>
+          <option value="⚠️">⚠️ Cảnh báo (Prod)</option>
+          <option value="💎">💎 Ưu tiên cao</option>
+          <option value="⚡">⚡ Đang làm gấp</option>
+          <option value="🛡️">🛡️ An toàn</option>
+          <option value="❤️">❤️ Yêu thích</option>
+          <option value="⚽">⚽ Đội bóng</option>
+        </select></div>
+        <div class="field"><label>Màu mặc định<small id="lbl-fDefCol"></small></label><input id="fDefCol" type="color"/></div>
+        <div class="field"><label>Đổi viền & nhãn thanh chat (Chống gõ nhầm)</label><input id="fGuardComp" type="checkbox"/></div>
+        <div class="field"><label>Nhuộm viền khung chat chính</label><input id="fGuardFrame" type="checkbox"/></div>
+        <div class="field"><label>Hiện huy hiệu nổi bật ở thanh tiêu đề</label><input id="fGuardTitle" type="checkbox"/></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span>Cuộc trò chuyện đã đánh dấu Yêu thích (Chỉnh màu & nhãn riêng)</span>
+        <button id="refreshFavBtn" class="btn sm">↻ Làm mới danh sách</button>
+      </h3>
+      <div id="favListEditor"></div>
+    </div>
+
+    <div class="card">
+      <h3>Cuộc trò chuyện đang mở trên Sidebar (1 chạm thêm Yêu thích)</h3>
+      <div id="liveConvList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: VIỀN & HIỆU ỨNG -->
+  <div id="tab-borders" class="section">
+    <div class="card">
+      <h3>1. Viền cuộc trò chuyện đang chọn (Sidebar)</h3>
+      <div class="grid-2">
+        <div class="field"><label>Dải màu viền</label><select id="bActiveStyle"><option value="rainbow">Cầu vồng</option><option value="team-beam">Màu đội bóng (3 màu)</option><option value="neon">Phát sáng Neon</option><option value="solid">Viền trơn</option><option value="none">Không viền</option></select></div>
+        <div class="field"><label>Hiệu ứng chuyển động</label><select id="bActiveAnim"><option value="spin">Xoay 360°</option><option value="comet">Tia sáng chạy vòng</option><option value="wave">Sóng màu ngang</option><option value="pulse">Nhịp thở</option><option value="static">Đứng yên</option></select></div>
+        <div class="field-col"><label>Độ dày viền: <b id="vActiveW"></b>px</label><input id="bActiveW" type="range" min="1.5" max="4" step="0.5"/></div>
+        <div class="field-col"><label>Bo góc mục chọn: <b id="vActiveR"></b>px</label><input id="bActiveR" type="range" min="4" max="20" step="1"/></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>2. Viền thanh chat (Composer) & Nút Tạo chat mới</h3>
+      <div class="grid-2">
+        <div class="field"><label>Kiểu viền thanh chat</label><select id="bCompStyle"><option value="glow">Phát sáng nhẹ</option><option value="rainbow">Cầu vồng</option><option value="team-beam">Màu đội bóng (3 màu)</option><option value="glass">Kính mờ</option><option value="solid">Viền trơn</option><option value="none">Tối giản</option></select></div>
+        <div class="field"><label>Hiệu ứng động thanh chat</label><select id="bCompAnim"><option value="static">Đứng yên</option><option value="wave">Sóng màu ngang</option><option value="comet">Tia sáng chạy vòng</option><option value="spin">Xoay 360°</option><option value="pulse">Nhịp thở</option></select></div>
+        <div class="field-col"><label>Độ dày viền chat: <b id="vCompW"></b>px</label><input id="bCompW" type="range" min="1" max="4" step="0.5"/></div>
+        <div class="field-col"><label>Bo góc thanh chat: <b id="vCompR"></b>px</label><input id="bCompR" type="range" min="6" max="28" step="1"/></div>
+        <div class="field"><label>Viền nút + Tạo chat mới</label><select id="bNewConvStyle"><option value="default">Mặc định</option><option value="rainbow">Cầu vồng</option><option value="team-beam">Màu đội bóng</option><option value="neon">Phát sáng Neon</option></select></div>
+        <div class="field-col"><label>Cường độ phát sáng: <b id="vGlow"></b>x</label><input id="eGlow" type="range" min="0" max="2" step="0.2"/></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>3. Tốc độ Animation, Khung chính & Hiệu ứng môi trường</h3>
+      <div class="grid-2">
+        <div class="field"><label>Bật tất cả hiệu ứng chạy viền</label><input id="bAnim" type="checkbox"/></div>
+        <div class="field-col"><label>Chu kỳ chạy: <b id="vSpeed"></b>s <small>(nhỏ = chạy nhanh)</small></label><input id="bSpeed" type="range" min="1.2" max="12" step="0.2"/></div>
+        <div class="field-col"><label>Bo góc khung chính: <b id="vCardR"></b>px</label><input id="bCardR" type="range" min="0" max="24" step="1"/></div>
+        <div class="field-col"><label>Độ dày viền khung chính: <b id="vCardW"></b>px</label><input id="bCardW" type="range" min="0" max="3" step="0.5"/></div>
+        <div class="field-col"><label>Khoảng hở khung (Gap): <b id="vCardGap"></b>px</label><input id="bCardGap" type="range" min="0" max="16" step="1"/></div>
+        <div class="field-col"><label>Làm mờ kính (0 = mượt nhất): <b id="vBlur"></b>px</label><input id="eBlur" type="range" min="0" max="20" step="2"/></div>
+        <div class="field"><label>Ánh sáng vầng trên khung chat</label><input id="eTopGlow" type="checkbox"/></div>
+        <div class="field"><label>Trượt nhẹ sidebar khi di chuột</label><input id="eHoverSlide" type="checkbox"/></div>
+        <div class="field"><label>Đường kẻ ngăn sidebar</label><input id="bSidebarDiv" type="checkbox"/></div>
+        <div class="field-col"><label>Hạt hiệu ứng trên thanh chat</label><select id="eParticles">
+          <option value="css-stars">Sao tĩnh CSS (0% CPU)</option>
+          <option value="snow">Tuyết rơi (15fps)</option>
+          <option value="fireflies">Đom đóm phát sáng (15fps)</option>
+          <option value="sakura">Hoa anh đào rơi (15fps)</option>
+          <option value="confetti">Pháo giấy CLB / Lễ hội (15fps)</option>
+          <option value="matrix">Mưa Matrix Code xanh (15fps)</option>
+          <option value="bubbles">Bong bóng nổi (15fps)</option>
+          <option value="embers">Tia lửa bay lên (15fps)</option>
+          <option value="shooting-stars">Sao băng lướt ngang (15fps)</option>
+          <option value="none">Tắt</option>
+        </select></div>
+        <div class="field-col"><label>Tuyết mùa đông mặc định app</label><select id="eHoliday"><option value="hide">Ẩn</option><option value="default">Mặc định app</option><option value="tint">Đổi tông màu</option></select></div>
+        <div class="field-col"><label>Tông màu tuyết gốc: <b id="vHue"></b>°</label><input id="eHue" type="range" min="0" max="360" step="5"/></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>4. Đường line sáng dưới chân icon thanh chat (Ridge Line)</h3>
+      <div class="grid-2">
+        <div class="field"><label>Bật đường line chân icon</label><input id="eRidgeSnowBank2" type="checkbox"/></div>
+        <div class="field-col"><label>Kiểu đường line</label><select id="eRidgeLineStyle">
+          <option value="frost">Tuyết sáng (Mặc định)</option>
+          <option value="rainbow">Cầu vồng</option>
+          <option value="team">Màu đội bóng (3 màu)</option>
+          <option value="neon">Laser Neon phát sáng</option>
+          <option value="grass">Thảm cỏ sân bóng</option>
+          <option value="custom">Màu tự chọn</option>
+        </select></div>
+        <div class="field-col"><label>Chuyển động đường line</label><select id="eRidgeLineAnim">
+          <option value="static">Đứng yên</option>
+          <option value="wave">Chạy sóng mượt</option>
+          <option value="pulse">Nhịp thở phát sáng</option>
+        </select></div>
+        <div class="field-col"><label>Độ dày đường line: <b id="vRidgeH"></b>px</label><input id="eRidgeH" type="range" min="1" max="8" step="1"/></div>
+        <div class="field"><label>Màu riêng đường line<small id="lbl-ridgeLineColor"></small></label><input id="eRidgeCol" type="color"/></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>5. Chấm điều hướng tin nhắn bên trái (Turn Navigator Dots)</h3>
+      <div class="grid-2">
+        <div class="field-col"><label>Hiển thị thanh chấm</label><select id="nVis">
+          <option value="always">Luôn hiển thị</option>
+          <option value="hover">Chỉ sáng khi rê chuột vào</option>
+          <option value="hidden">Ẩn hoàn toàn</option>
+        </select></div>
+        <div class="field-col"><label>Hình dáng chấm</label><select id="nShape">
+          <option value="dot">Tròn (Mặc định)</option>
+          <option value="dash">Thanh ngang (Dash)</option>
+          <option value="square">Vuông bo góc</option>
+          <option value="diamond">Hình thoi (Kim cương)</option>
+          <option value="pill-v">Thanh dọc mảnh</option>
+        </select></div>
+        <div class="field-col"><label>Kích thước chấm: <b id="vNavSize"></b>px</label><input id="nSize" type="range" min="4" max="12" step="1"/></div>
+        <div class="field"><label>Màu chấm thường<small id="lbl-nDot"></small></label><input id="nDot" type="color"/></div>
+        <div class="field"><label>Màu chấm đang xem<small id="lbl-nAct"></small></label><input id="nAct" type="color"/></div>
+        <div class="field"><label>Phát sáng Neon cho chấm</label><input id="nGlow" type="checkbox"/></div>
+        <div class="field"><label>Dải màu cầu vồng</label><input id="nRainbow" type="checkbox"/></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>6. Thanh tiêu đề trên cùng (Project / Tên cuộc trò chuyện)</h3>
+      <div class="grid-2">
+        <div class="field-col"><label>Kiểu hiển thị tiêu đề</label><select id="tStyle">
+          <option value="default">Tối giản mặc định</option>
+          <option value="pill">Thẻ Pill bo tròn nổi bật</option>
+          <option value="gradient">Chữ Gradient cầu vồng</option>
+          <option value="underline">Gạch chân màu nhấn</option>
+        </select></div>
+        <div class="field-col"><label>Độ đậm chữ tiêu đề</label><select id="tWeight">
+          <option value="400">Thường (400)</option>
+          <option value="500">Vừa (500)</option>
+          <option value="600">Đậm (600)</option>
+          <option value="700">Rất đậm (700)</option>
+        </select></div>
+        <div class="field-col"><label>Cỡ chữ tiêu đề: <b id="vTbSize"></b>px</label><input id="tSize" type="range" min="12" max="18" step="1"/></div>
+        <div class="field"><label>Màu tên Project<small id="lbl-tProj"></small></label><input id="tProj" type="color"/></div>
+        <div class="field"><label>Màu tên Cuộc trò chuyện<small id="lbl-tTitle"></small></label><input id="tTitle" type="color"/></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>7. Hiệu ứng nâng cao & Tập trung</h3>
+      <div class="grid-2">
+        <div class="field"><label>Tự làm dịu Sidebar khi không rê chuột (Focus Zen)</label><input id="eAutoDim" type="checkbox"/></div>
+        <div class="field"><label>Phát sáng nút Gửi / Dừng trên thanh chat</label><input id="eSendGlow" type="checkbox"/></div>
+        <div class="field"><label>Hiện đồng hồ gọn (HH:MM) trên thanh tiêu đề</label><input id="eTitleClock" type="checkbox"/></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: ICON & HÌNH NỀN -->
+  <div id="tab-icons" class="section">
+    <div class="card">
+      <h3>Tải lên Logo / Ảnh nền riêng (PNG, SVG, JPG, WebP)</h3>
+      <div class="btn-row">
+        <input id="iconFileInput" type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" style="display:none"/>
+        <button id="uploadIconBtn" class="btn primary">+ Tải Logo / Icon lên</button>
+        <input id="wallFileInput" type="file" accept="image/png,image/jpeg,image/webp" style="display:none"/>
+        <button id="uploadWallBtn" class="btn">+ Tải Ảnh nền khung chat</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span>1. Icon trên mép thanh chat</span>
+        <span class="btn-row">
+          <button id="ridgePresetVillage" class="btn sm">Làng Pixel</button>
+          <button id="ridgePresetClub" class="btn sm">Bộ Bóng đá</button>
+          <button id="ridgeClearBtn" class="btn sm danger">Xóa hết</button>
+        </span>
+      </h3>
+      <div class="grid-2" style="margin-bottom:9px">
+        <div class="field"><label>Hiện dải sáng chân icon</label><input id="eRidgeSnowBank" type="checkbox"/></div>
+        <div class="field"><label>Vị trí thêm icon mới</label><select id="addTargetSide"><option value="left">Bên trái</option><option value="center">Ở giữa</option><option value="right">Bên phải</option></select></div>
+      </div>
+      <div id="ridgePreview" class="ridge-preview"></div>
+      <div id="ridgeItemsEditor" style="margin-bottom:10px"></div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">Bấm chọn icon bên dưới để thêm lên mép thanh chat (bấm × góc phải trên icon đã tải để xóa):</div>
+      <div id="ridgePickerGrid" class="icon-grid"></div>
+    </div>
+
+    <div class="card">
+      <h3>2. Logo góc trên trái & Icon mục đang chọn</h3>
+      <div class="grid-2" style="margin-bottom:9px">
+        <div class="field"><label>Kiểu logo góc trên trái</label><select id="iBrandMode"><option value="replace">Thay thế logo gốc</option><option value="badge">Gắn huy hiệu bên cạnh</option><option value="default">Giữ logo gốc</option></select></div>
+        <div class="field"><label>Hiện logo ở mục đang chọn</label><input id="iActiveRowIcon" type="checkbox"/></div>
+      </div>
+      <div id="brandIconGrid" class="icon-grid"></div>
+    </div>
+
+    <div class="card">
+      <h3>3. Hình mờ (Watermark) / Ảnh nền khung chat</h3>
+      <div class="grid-2" style="margin-bottom:9px">
+        <div class="field"><label>Bật nền / hình mờ</label><input id="iWmEnabled" type="checkbox"/></div>
+        <div class="field"><label>Chế độ hiển thị</label><select id="iWmMode"><option value="watermark">Logo mờ ở giữa</option><option value="wallpaper">Ảnh nền phủ kín khung chat</option></select></div>
+        <div class="field-col"><label>Độ rõ: <b id="vWmOp"></b>%</label><input id="iWmOp" type="range" min="2" max="45" step="1"/></div>
+        <div class="field-col"><label>Kích thước logo: <b id="vWmSize"></b>px</label><input id="iWmSize" type="range" min="100" max="420" step="10"/></div>
+      </div>
+      <div id="wmIconGrid" class="icon-grid"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: MÀU SẮC -->
+  <div id="tab-colors" class="section">
+    <div class="card"><h3>Màu nền & Chữ chính</h3><div id="colorGridMain" class="grid-2"></div></div>
+    <div class="card"><h3>Sidebar, Thanh chat, Code & Dải màu viền</h3><div id="colorGridAccent" class="grid-2"></div></div>
+  </div>
+
+  <!-- TAB 5: BỐ CỤC & CHỮ -->
+  <div id="tab-layout" class="section">
+    <div class="card">
+      <h3>Font chữ & Kích thước</h3>
+      <div class="grid-2">
+        <div class="field"><label>Font giao diện</label><select id="lFont"><option value="default">Google Sans (Gốc)</option><option value="inter">Inter</option><option value="mono">JetBrains Mono / Code</option><option value="system">System UI</option><option value="serif">Serif cổ điển</option><option value="custom">Tự nhập tên font…</option></select></div>
+        <div class="field"><label>Tên font tùy chỉnh</label><input id="lCustomFont" type="text" placeholder="VD: Be Vietnam Pro" style="width:130px"/></div>
+        <div class="field-col"><label>Cỡ chữ toàn app: <b id="vFontSize"></b>px</label><input id="lFontSize" type="range" min="13" max="19" step="1"/></div>
+        <div class="field-col"><label>Cỡ chữ danh sách sidebar: <b id="vSbFontSize"></b>px</label><input id="lSbFontSize" type="range" min="11" max="16" step="1"/></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Khung hội thoại, Bong bóng chat & Khối Code</h3>
+      <div class="grid-2">
+        <div class="field"><label>Độ thoáng sidebar</label><select id="lSbDensity"><option value="compact">Gọn (Compact)</option><option value="normal">Vừa (Normal)</option><option value="spacious">Thoáng (Spacious)</option></select></div>
+        <div class="field-col"><label>Độ rộng khung chat: <b id="vConvW"></b></label><input id="lConvW" type="range" min="48" max="96" step="4"/></div>
+        <div class="field"><label>Kiểu bong bóng tin nhắn</label><select id="lBubbleStyle"><option value="theme">Theo màu theme</option><option value="tinted">Phủ nhẹ màu nhấn</option><option value="outline">Trong suốt + viền sáng</option></select></div>
+        <div class="field-col"><label>Bo góc bong bóng chat: <b id="vBubbleR"></b>px</label><input id="lBubbleR" type="range" min="6" max="26" step="1"/></div>
+        <div class="field-col"><label>Bo góc khối Code: <b id="vCodeR"></b>px</label><input id="lCodeR" type="range" min="4" max="18" step="1"/></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 6: CSS & SAO LƯU -->
+  <div id="tab-css" class="section">
+    <div class="card">
+      <h3>CSS tùy chỉnh nâng cao (áp dụng trực tiếp)</h3>
+      <textarea id="customCssBox" placeholder="/* Nhập CSS tùy chỉnh của bạn tại đây... */"></textarea>
+      <div class="btn-row" style="margin-top:8px">
+        <button id="applyCssBtn" class="btn primary">Áp dụng CSS</button>
+        <button id="clearCssBtn" class="btn">Xóa CSS</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Xuất / Nhập cấu hình JSON</h3>
+      <div class="btn-row">
+        <button id="exportBtn" class="btn">Sao chép JSON</button>
+        <button id="importBtn" class="btn">Nhập từ JSON</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const COLOR_MAIN = [
+  ["background", "Nền khung chat"], ["sidebar", "Nền sidebar trái"], ["shell", "Khung viền ngoài"], ["composer", "Nền thanh chat"],
+  ["foreground", "Màu chữ chính"], ["mutedForeground", "Màu chữ phụ"], ["primary", "Màu nhấn chính"], ["primaryForeground", "Chữ trên nút nhấn"],
+];
+const COLOR_ACCENT = [
+  ["border", "Đường viền / Kẻ"], ["cardEdge", "Viền khung chính"], ["activeRowBg", "Nền mục đang chọn"], ["newConvBg", "Nền nút Tạo chat mới"],
+  ["newConvBorder", "Viền nút Tạo chat mới"], ["userBubble", "Nền tin nhắn của bạn"], ["userBubbleBorder", "Viền tin nhắn của bạn"],
+  ["codeBg", "Nền khối Code"], ["beamColorA", "Màu dải viền 1"], ["beamColorB", "Màu dải viền 2"], ["beamColorC", "Màu dải viền 3"],
+];
+
+let appData = { state: null, presets: [], icons: {}, conversations: [], status: null };
+let pendingCssPatch = null;
+let cssPatchTimer = null;
+let lastIconsSig = "";
+let lastFavSig = "";
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+const IS_MCP_APP = Boolean(document.querySelector('meta[name="agy-mcp-app"]'));
+let mcpSeq = 1;
+const mcpPending = new Map();
+let mcpReady = null;
+
+function mcpPost(msg) {
+  window.parent.postMessage({ jsonrpc: "2.0", ...msg }, "*");
+}
+
+function mcpRequest(method, params = {}) {
+  const id = mcpSeq++;
+  return new Promise((resolve, reject) => {
+    mcpPending.set(id, { resolve, reject });
+    mcpPost({ id, method, params });
+  });
+}
+
+function ensureMcpReady() {
+  if (!IS_MCP_APP) return Promise.resolve();
+  if (mcpReady) return mcpReady;
+  window.addEventListener("message", (ev) => {
+    if (ev.source !== window.parent) return;
+    const msg = ev.data;
+    if (!msg || msg.jsonrpc !== "2.0") return;
+    if (msg.id != null && msg.method === "ping") {
+      mcpPost({ id: msg.id, result: {} });
+      return;
+    }
+    if (msg.id != null && mcpPending.has(msg.id)) {
+      const { resolve, reject } = mcpPending.get(msg.id);
+      mcpPending.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message || "MCP error"));
+      else resolve(msg.result);
+    }
+  });
+  mcpReady = mcpRequest("ui/initialize", {
+    appCapabilities: {},
+    appInfo: { name: "themes-plugin", version: "2.6.0" },
+    protocolVersion: "2026-01-26",
+  }).then((res) => {
+    mcpPost({ method: "ui/notifications/initialized", params: {} });
+    return res;
+  });
+  return mcpReady;
+}
+
+async function api(path, opts = {}) {
+  if (IS_MCP_APP) {
+    await ensureMcpReady();
+    let parsedBody = undefined;
+    if (opts.body) {
+      try { parsedBody = typeof opts.body === "string" ? JSON.parse(opts.body) : opts.body; } catch {}
+    }
+    const res = await mcpRequest("tools/call", {
+      name: "theme_api",
+      arguments: { method: opts.method || "GET", path, body: parsedBody },
+    });
+    if (res?.isError) throw new Error(res.content?.[0]?.text || "MCP tool error");
+    return res?.structuredContent ?? {};
+  }
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  return res.json();
+}
+
+function deepMergeLocal(dst, src) {
+  for (const [k, v] of Object.entries(src)) {
+    if (v && typeof v === "object" && !Array.isArray(v) && dst[k] && typeof dst[k] === "object") {
+      deepMergeLocal(dst[k], v);
+    } else {
+      dst[k] = v;
+    }
+  }
+}
+
+function scheduleCssPatch(patch) {
+  if (!pendingCssPatch) pendingCssPatch = {};
+  deepMergeLocal(pendingCssPatch, patch);
+  if (cssPatchTimer) return;
+  cssPatchTimer = setTimeout(async () => {
+    cssPatchTimer = null;
+    const toSend = pendingCssPatch;
+    pendingCssPatch = null;
+    const res = await api("/api/patch-css", { method: "POST", body: JSON.stringify(toSend) });
+    if (res.state) {
+      appData.state = res.state;
+      syncControlValuesOnly();
+    }
+  }, 90);
+}
+
+async function applyImmediate(patch) {
+  const res = await api("/api/patch", { method: "POST", body: JSON.stringify(patch) });
+  if (res.state) {
+    appData.state = res.state;
+    syncControlValuesOnly();
+    renderIconsIfChanged();
+    renderFavoritesIfChanged();
+  }
+}
+
+async function favAction(action, item) {
+  const res = await api("/api/favorite", { method: "POST", body: JSON.stringify({ action, item }) });
+  if (res.state) {
+    appData.state = res.state;
+    if (res.conversations) appData.conversations = res.conversations;
+    syncControlValuesOnly();
+    renderFavoritesIfChanged(true);
+  }
+}
+
+function renderFavoritesIfChanged(force = false) {
+  const st = appData.state;
+  if (!st) return;
+  const favMap = st.favorites?.items || {};
+  const convs = appData.conversations || [];
+  const sig = JSON.stringify({ favMap, convs });
+  if (!force && sig === lastFavSig) return;
+  lastFavSig = sig;
+
+  const favList = Object.values(favMap);
+  const ed = document.getElementById("favListEditor");
+  if (!ed) return;
+  if (favList.length === 0) {
+    ed.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:4px 0">Chưa có cuộc trò chuyện Yêu thích nào. Bấm nút <b>☆</b> ngay trên sidebar trái hoặc chọn ở danh sách bên dưới để đánh dấu!</div>';
+  } else {
+    const iconOpts = ["★","🔥","⚠️","💎","⚡","🛡️","❤️","⚽"];
+    ed.innerHTML = favList.map((it) => {
+      const safeTitle = (it.title || it.id).replace(/</g, "&lt;");
+      const safeLabel = (it.label || "").replace(/"/g, "&quot;");
+      const col = (it.color || st.favorites?.defaultColor || "#f59e0b").slice(0, 7);
+      return '<div class="ridge-item-row" data-fid="' + it.id + '">' +
+        '<div class="ridge-item-left" style="min-width:140px;flex:1"><span style="color:' + col + ';font-size:15px">' + (it.icon || "★") + '</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px" title="' + safeTitle + '">' + safeTitle + '</span></div>' +
+        '<div class="ridge-item-controls">' +
+          '<input type="color" data-fcol value="' + col + '" title="Màu riêng chống chat nhầm"/>' +
+          '<input type="text" data-flbl value="' + safeLabel + '" placeholder="Nhãn (VD: PROD)" style="width:105px" maxlength="16"/>' +
+          '<select data-fic title="Icon riêng">' + iconOpts.map((ic) => '<option value="' + ic + '"' + ((it.icon || "★") === ic ? " selected" : "") + '>' + ic + '</option>').join("") + '</select>' +
+          '<button class="btn sm danger" data-fdel title="Bỏ yêu thích">×</button>' +
+        '</div></div>';
+    }).join("");
+
+    ed.querySelectorAll("[data-fid]").forEach((row) => {
+      const id = row.dataset.fid;
+      const cur = favMap[id];
+      row.querySelector("[data-fcol]").onchange = (e) => favAction("upsert", { ...cur, color: e.target.value });
+      row.querySelector("[data-flbl]").onchange = (e) => favAction("upsert", { ...cur, label: e.target.value.trim() });
+      row.querySelector("[data-fic]").onchange = (e) => favAction("upsert", { ...cur, icon: e.target.value });
+      row.querySelector("[data-fdel]").onclick = () => { favAction("remove", { id }); toast("Đã bỏ yêu thích"); };
+    });
+  }
+
+  const liveEl = document.getElementById("liveConvList");
+  if (!liveEl) return;
+  if (convs.length === 0) {
+    liveEl.innerHTML = '<div style="font-size:12px;color:var(--muted)">Đang đồng bộ danh sách cuộc trò chuyện từ sidebar… (bấm Làm mới sau 1 giây)</div>';
+  } else {
+    liveEl.innerHTML = convs.map((c) => {
+      const isFav = Boolean(favMap[c.id]);
+      const safeTitle = (c.title || c.id).replace(/</g, "&lt;");
+      return '<div class="ridge-item-row">' +
+        '<div class="ridge-item-left"><span>' + (c.selected ? "●" : "○") + '</span><span>' + safeTitle + '</span></div>' +
+        '<button class="btn sm ' + (isFav ? "primary" : "") + '" data-toggle-cid="' + c.id + '" data-toggle-title="' + safeTitle.replace(/"/g, "&quot;") + '">' + (isFav ? "★ Đã yêu thích" : "☆ Yêu thích") + '</button>' +
+      '</div>';
+    }).join("");
+    liveEl.querySelectorAll("[data-toggle-cid]").forEach((btn) => {
+      btn.onclick = () => favAction("toggle", { id: btn.dataset.toggleCid, title: btn.dataset.toggleTitle });
+    });
+  }
+}
+
+// Auto-turn off Lite Mode when user explicitly selects a live animation!
+async function applyWithAnimAutoEnable(patch, wantsAnim) {
+  if (wantsAnim && appData.state?.effects?.liteMode) {
+    deepMergeLocal(patch, { effects: { liteMode: false } });
+    toast("Đã tự tắt Chế độ siêu nhẹ để chạy animation!");
+  }
+  if (wantsAnim) {
+    deepMergeLocal(patch, { borders: { animateBorders: true } });
+  }
+  await applyImmediate(patch);
+}
+
+function getAllIcons() {
+  return [...Object.values(appData.icons || {}), ...(appData.state?.icons?.uploadedIcons || [])];
+}
+
+function resolveIconUrlLocal(item) {
+  if (item.dataUrl) return item.dataUrl;
+  return getAllIcons().find((x) => x.id === item.iconId)?.dataUrl || "";
+}
+
+function buildStaticGrids() {
+  for (const [containerId, fields] of [["colorGridMain", COLOR_MAIN], ["colorGridAccent", COLOR_ACCENT]]) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = fields.map(([key, label]) =>
+      '<div class="field"><label>' + label + '<small id="lbl-' + key + '"></small></label>' +
+      '<input id="clr-' + key + '" type="color" data-ckey="' + key + '"/></div>'
+    ).join("");
+    el.querySelectorAll("[data-ckey]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        document.getElementById("lbl-" + inp.dataset.ckey).textContent = inp.value;
+        scheduleCssPatch({ enabled: true, presetId: "custom", colors: { [inp.dataset.ckey]: inp.value } });
+      });
+    });
+  }
+
+  const pGrid = document.getElementById("presetGrid");
+  pGrid.innerHTML = appData.presets.map((p) => {
+    const c = p.state.colors || {};
+    const sw = [c.background, c.sidebar, c.primary, c.beamColorA, c.beamColorB].filter(Boolean);
+    return '<button class="preset-card" data-pid="' + p.id + '">' +
+      '<div class="swatches">' + sw.map((hex) => '<span class="swatch" style="background:' + hex + '"></span>').join("") + '</div>' +
+      '<div class="preset-name">' + p.name + '</div><div class="preset-badge">' + p.badge + '</div></button>';
+  }).join("");
+  pGrid.querySelectorAll("[data-pid]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const res = await api("/api/preset", { method: "POST", body: JSON.stringify({ presetId: btn.dataset.pid }) });
+      if (res.state) {
+        appData.state = res.state;
+        syncControlValuesOnly();
+        renderIconsIfChanged(true);
+        toast("Đã áp dụng: " + btn.querySelector(".preset-name").textContent);
+      }
+    });
+  });
+}
+
+function saveRidgeItems(nextItems) {
+  applyImmediate({ enabled: true, effects: { composerRidge: "custom" }, icons: { ridgeItems: nextItems } });
+}
+
+function deleteUploadedIcon(iconId) {
+  const uploadedIcons = (appData.state?.icons?.uploadedIcons || []).filter((i) => i.id !== iconId);
+  const ridgeItems = (appData.state?.icons?.ridgeItems || []).filter((r) => r.iconId !== iconId);
+  const patch = { icons: { uploadedIcons, ridgeItems } };
+  if (appData.state?.icons?.brandIconId === iconId) patch.icons.brandIconId = "none";
+  if (appData.state?.icons?.watermarkIconId === iconId) patch.icons.watermarkIconId = "none";
+  applyImmediate(patch);
+  toast("Đã xóa icon đã tải lên");
+}
+
+function renderIconsIfChanged(force = false) {
+  const st = appData.state;
+  if (!st) return;
+  const items = st.icons?.ridgeItems || [];
+  const sig = JSON.stringify({
+    b: st.icons?.brandIconId,
+    w: st.icons?.watermarkIconId,
+    r: items.map((x) => [x.id, x.iconId, x.side, x.size, x.anim]),
+    u: (st.icons?.uploadedIcons || []).map((x) => x.id),
+  });
+  if (!force && sig === lastIconsSig) return;
+  lastIconsSig = sig;
+
+  const all = getAllIcons();
+
+  const prev = document.getElementById("ridgePreview");
+  const left = items.filter((i) => i.side === "left" || !i.side);
+  const center = items.filter((i) => i.side === "center");
+  const right = items.filter((i) => i.side === "right");
+  const imgTag = (x) => {
+    const u = resolveIconUrlLocal(x);
+    return u ? '<img src="' + u + '" style="width:' + (x.size || 24) + 'px;height:' + (x.size || 24) + 'px" title="' + x.name + '"/>' : '';
+  };
+  prev.innerHTML =
+    '<div class="ridge-preview-group">' + left.map(imgTag).join("") + '</div>' +
+    '<div class="ridge-preview-group">' + center.map(imgTag).join("") + '</div>' +
+    '<div class="ridge-preview-group">' + right.map(imgTag).join("") + '</div>';
+
+  const ed = document.getElementById("ridgeItemsEditor");
+  if (items.length === 0) {
+    ed.innerHTML = '<div style="font-size:11.5px;color:var(--muted);padding:4px 0">Chưa có icon nào trên mép thanh chat — bấm chọn icon bên dưới hoặc tải logo lên để thêm!</div>';
+  } else {
+    ed.innerHTML = items.map((item, idx) => {
+      const u = resolveIconUrlLocal(item);
+      return '<div class="ridge-item-row" data-idx="' + idx + '">' +
+        '<div class="ridge-item-left"><img src="' + u + '"/><span>' + (item.name || item.iconId) + '</span></div>' +
+        '<div class="ridge-item-controls">' +
+          '<span class="pill-seg">' +
+            '<button data-side="left" class="' + (item.side === "left" ? "active" : "") + '">Trái</button>' +
+            '<button data-side="center" class="' + (item.side === "center" ? "active" : "") + '">Giữa</button>' +
+            '<button data-side="right" class="' + (item.side === "right" ? "active" : "") + '">Phải</button>' +
+          '</span>' +
+          '<select data-sz title="Kích thước">' + [18,20,24,28,32,38].map((s) => '<option value="' + s + '"' + ((item.size||24)===s?" selected":"") + '>' + s + 'px</option>').join("") + '</select>' +
+          '<select data-anim title="Hiệu ứng icon">' +
+            [['none','Tĩnh'],['bob','Nhún'],['bob-slow','Nhún chậm'],['float','Lơ lửng'],['spin','Xoay tròn'],['patrol','Đi trái ↔ phải'],['roll','Lăn trái ↔ phải']].map(([v,l]) => '<option value="' + v + '"' + ((item.anim||'none')===v?" selected":"") + '>' + l + '</option>').join("") +
+          '</select>' +
+          '<button class="btn sm" data-mv="-1" title="Sang trái">←</button>' +
+          '<button class="btn sm" data-mv="1" title="Sang phải">→</button>' +
+          '<button class="btn sm danger" data-del title="Xóa">×</button>' +
+        '</div></div>';
+    }).join("");
+
+    ed.querySelectorAll(".ridge-item-row").forEach((row) => {
+      const idx = Number(row.dataset.idx);
+      row.querySelectorAll("[data-side]").forEach((b) => {
+        b.onclick = () => saveRidgeItems(items.map((x, i) => i === idx ? { ...x, side: b.dataset.side } : x));
+      });
+      row.querySelector("[data-sz]").onchange = (e) => {
+        saveRidgeItems(items.map((x, i) => i === idx ? { ...x, size: Number(e.target.value) } : x));
+      };
+      row.querySelector("[data-anim]").onchange = (e) => {
+        const anim = e.target.value;
+        const next = items.map((x, i) => i === idx ? { ...x, anim } : x);
+        applyWithAnimAutoEnable({ enabled: true, effects: { composerRidge: "custom" }, icons: { ridgeItems: next } }, anim !== "none");
+      };
+      row.querySelectorAll("[data-mv]").forEach((b) => {
+        b.onclick = () => {
+          const swap = idx + Number(b.dataset.mv);
+          if (swap < 0 || swap >= items.length) return;
+          const next = [...items];
+          [next[idx], next[swap]] = [next[swap], next[idx]];
+          saveRidgeItems(next);
+        };
+      });
+      row.querySelector("[data-del]").onclick = () => saveRidgeItems(items.filter((_, i) => i !== idx));
+    });
+  }
+
+  const rGrid = document.getElementById("ridgePickerGrid");
+  rGrid.innerHTML = all.filter((i) => i.id !== "none").map((ic) => {
+    const isCustom = ic.id.startsWith("custom-");
+    return '<div class="icon-tile" data-rid="' + ic.id + '">' +
+      (isCustom ? '<button class="icon-del" data-del-up="' + ic.id + '" title="Xóa khỏi thư viện">×</button>' : '') +
+      '<img src="' + ic.dataUrl + '"/><span>+ ' + ic.name + '</span></div>';
+  }).join("");
+  rGrid.querySelectorAll("[data-del-up]").forEach((b) => {
+    b.onclick = (ev) => { ev.stopPropagation(); deleteUploadedIcon(b.dataset.delUp); };
+  });
+  rGrid.querySelectorAll("[data-rid]").forEach((btn) => {
+    btn.onclick = () => {
+      const chosen = all.find((x) => x.id === btn.dataset.rid);
+      if (!chosen) return;
+      const targetSide = document.getElementById("addTargetSide").value || "left";
+      const next = [...items, {
+        id: chosen.id + "-" + Date.now(),
+        iconId: chosen.id,
+        name: chosen.name,
+        dataUrl: chosen.id.startsWith("custom-") ? chosen.dataUrl : "",
+        side: targetSide,
+        size: 24,
+        anim: "bob",
+      }];
+      saveRidgeItems(next);
+      toast("Đã thêm: " + chosen.name);
+    };
+  });
+
+  const bGrid = document.getElementById("brandIconGrid");
+  bGrid.innerHTML = all.map((ic) =>
+    '<button class="icon-tile ' + (st.icons?.brandIconId === ic.id ? "active" : "") + '" data-bid="' + ic.id + '">' +
+    (ic.dataUrl ? '<img src="' + ic.dataUrl + '"/>' : '<div style="height:26px;line-height:26px;font-size:16px">∅</div>') +
+    '<span>' + (ic.id === "none" ? "Không" : ic.name) + '</span></button>'
+  ).join("");
+  bGrid.querySelectorAll("[data-bid]").forEach((btn) => {
+    btn.onclick = () => applyImmediate({ enabled: true, icons: { brandIconId: btn.dataset.bid, brandCustomDataUrl: "" } });
+  });
+
+  const wGrid = document.getElementById("wmIconGrid");
+  wGrid.innerHTML = all.map((ic) =>
+    '<button class="icon-tile ' + (st.icons?.watermarkIconId === ic.id ? "active" : "") + '" data-wid="' + ic.id + '">' +
+    (ic.dataUrl ? '<img src="' + ic.dataUrl + '"/>' : '<div style="height:26px;line-height:26px;font-size:16px">∅</div>') +
+    '<span>' + (ic.id === "none" ? "Không" : ic.name) + '</span></button>'
+  ).join("");
+  wGrid.querySelectorAll("[data-wid]").forEach((btn) => {
+    btn.onclick = () => applyImmediate({ enabled: true, icons: { watermarkEnabled: btn.dataset.wid !== "none", watermarkIconId: btn.dataset.wid, watermarkCustomDataUrl: "" } });
+  });
+}
+
+function setVal(id, v) {
+  const el = document.getElementById(id);
+  if (el && document.activeElement !== el) el.value = v;
+}
+
+function syncControlValuesOnly() {
+  const st = appData.state;
+  if (!st) return;
+
+  const toggleBtn = document.getElementById("toggleBtn");
+  toggleBtn.textContent = st.enabled ? "Giao diện: BẬT" : "Giao diện: TẮT";
+  toggleBtn.classList.toggle("primary", Boolean(st.enabled));
+
+  const isLite = Boolean(st.effects?.liteMode);
+  const liteBtn = document.getElementById("liteBtn");
+  liteBtn.textContent = isLite ? "Siêu nhẹ: BẬT" : "Siêu nhẹ: TẮT";
+  liteBtn.classList.toggle("primary", isLite);
+  document.getElementById("liteBanner").classList.toggle("show", isLite && st.enabled);
+
+  document.querySelectorAll("#presetGrid [data-pid]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.pid === st.presetId);
+  });
+
+  const c = st.colors || {};
+  for (const [key] of [...COLOR_MAIN, ...COLOR_ACCENT]) {
+    const val = (c[key] || "#333333").slice(0, 7);
+    setVal("clr-" + key, val);
+    const lbl = document.getElementById("lbl-" + key);
+    if (lbl) lbl.textContent = val;
+  }
+
+  setVal("qMode", st.mode || "dark");
+  setVal("qActiveAnim", st.borders?.activeRowAnim || "spin");
+  setVal("qCompAnim", st.borders?.composerAnim || "static");
+  document.getElementById("qShowFab").checked = st.ui?.showQuickFab !== false;
+  const showLine = st.effects?.ridgeSnowBank !== false;
+  document.getElementById("eRidgeSnowBank").checked = showLine;
+  document.getElementById("eRidgeSnowBank2").checked = showLine;
+  setVal("eRidgeLineStyle", st.effects?.ridgeLineStyle || "frost");
+  setVal("eRidgeLineAnim", st.effects?.ridgeLineAnim || "static");
+  const rH = st.effects?.ridgeLineHeight ?? 3;
+  setVal("eRidgeH", rH); document.getElementById("vRidgeH").textContent = rH;
+  const rCol = (st.effects?.ridgeLineColor || "#8caaee").slice(0, 7);
+  setVal("eRidgeCol", rCol); document.getElementById("lbl-ridgeLineColor").textContent = rCol;
+
+  setVal("bActiveStyle", st.borders?.activeRowStyle || "rainbow");
+  setVal("bActiveAnim", st.borders?.activeRowAnim || "spin");
+  setVal("bActiveW", Math.max(1.5, st.borders?.activeRowWidth ?? 2)); document.getElementById("vActiveW").textContent = Math.max(1.5, st.borders?.activeRowWidth ?? 2);
+  setVal("bActiveR", st.borders?.activeRowRadius ?? 10); document.getElementById("vActiveR").textContent = st.borders?.activeRowRadius ?? 10;
+
+  setVal("bCompStyle", st.borders?.composerStyle || "glow");
+  setVal("bCompAnim", st.borders?.composerAnim || "static");
+  setVal("bCompW", Math.max(1, st.borders?.composerWidth ?? 1.5)); document.getElementById("vCompW").textContent = Math.max(1, st.borders?.composerWidth ?? 1.5);
+  setVal("bCompR", st.borders?.composerRadius ?? 18); document.getElementById("vCompR").textContent = st.borders?.composerRadius ?? 18;
+  setVal("bNewConvStyle", st.borders?.newConvStyle || "default");
+
+  document.getElementById("bAnim").checked = Boolean(st.borders?.animateBorders);
+  setVal("bSpeed", st.borders?.animationSpeed ?? 3.5); document.getElementById("vSpeed").textContent = st.borders?.animationSpeed ?? 3.5;
+  setVal("eGlow", st.effects?.glowIntensity ?? 1); document.getElementById("vGlow").textContent = st.effects?.glowIntensity ?? 1;
+  setVal("eBlur", st.effects?.glassBlur ?? 0); document.getElementById("vBlur").textContent = st.effects?.glassBlur ?? 0;
+  setVal("bCardR", st.borders?.cardRadius ?? 14); document.getElementById("vCardR").textContent = st.borders?.cardRadius ?? 14;
+  setVal("bCardW", st.borders?.cardBorderWidth ?? 1); document.getElementById("vCardW").textContent = st.borders?.cardBorderWidth ?? 1;
+  setVal("bCardGap", st.borders?.cardGap ?? 8); document.getElementById("vCardGap").textContent = st.borders?.cardGap ?? 8;
+  document.getElementById("eTopGlow").checked = Boolean(st.effects?.ambientTopGlow);
+  document.getElementById("eHoverSlide").checked = st.effects?.rowHoverSlide !== false;
+  document.getElementById("bSidebarDiv").checked = Boolean(st.borders?.sidebarDivider);
+  setVal("eParticles", st.effects?.ambientParticles || "css-stars");
+  setVal("eHoliday", st.effects?.holidaySnow || "hide");
+  setVal("eHue", st.effects?.holidayHue ?? 0); document.getElementById("vHue").textContent = st.effects?.holidayHue ?? 0;
+
+  setVal("iBrandMode", st.icons?.brandMode || "badge");
+  document.getElementById("iActiveRowIcon").checked = Boolean(st.icons?.activeRowIcon);
+  document.getElementById("iWmEnabled").checked = Boolean(st.icons?.watermarkEnabled);
+  setVal("iWmMode", st.icons?.watermarkMode || "watermark");
+  const wmPct = Math.round((st.icons?.watermarkOpacity ?? 0.07) * 100);
+  setVal("iWmOp", wmPct); document.getElementById("vWmOp").textContent = wmPct;
+  setVal("iWmSize", st.icons?.watermarkSize ?? 220); document.getElementById("vWmSize").textContent = st.icons?.watermarkSize ?? 220;
+
+  const l = st.layout || {};
+  setVal("lFont", l.fontFamily || "default");
+  setVal("lCustomFont", l.customFontName || "");
+  setVal("lFontSize", l.fontSize ?? 16); document.getElementById("vFontSize").textContent = l.fontSize ?? 16;
+  setVal("lSbFontSize", l.sidebarFontSize ?? 13); document.getElementById("vSbFontSize").textContent = l.sidebarFontSize ?? 13;
+  setVal("lSbDensity", l.sidebarDensity || "normal");
+  const cw = l.conversationWidth ?? 60;
+  setVal("lConvW", cw); document.getElementById("vConvW").textContent = cw >= 96 ? "Toàn màn hình" : cw + "rem";
+  setVal("lBubbleStyle", l.bubbleStyle || "theme");
+  setVal("lBubbleR", l.bubbleRadius ?? 18); document.getElementById("vBubbleR").textContent = l.bubbleRadius ?? 18;
+  setVal("lCodeR", l.codeRadius ?? 10); document.getElementById("vCodeR").textContent = l.codeRadius ?? 10;
+
+  // Navigator, Titlebar, Favorites & Bonus Effects
+  const nav = st.navigator || {};
+  setVal("nVis", nav.visibility || "always");
+  setVal("nShape", nav.shape || "dot");
+  setVal("nSize", nav.size ?? 6); document.getElementById("vNavSize").textContent = nav.size ?? 6;
+  const nDot = (nav.dotColor || "#64748b").slice(0, 7);
+  setVal("nDot", nDot); document.getElementById("lbl-nDot").textContent = nDot;
+  const nAct = (nav.activeColor || "#8caaee").slice(0, 7);
+  setVal("nAct", nAct); document.getElementById("lbl-nAct").textContent = nAct;
+  document.getElementById("nGlow").checked = nav.glow !== false;
+  document.getElementById("nRainbow").checked = Boolean(nav.rainbow);
+
+  const tb = st.titlebar || {};
+  setVal("tStyle", tb.style || "default");
+  setVal("tWeight", String(tb.fontWeight || 500));
+  setVal("tSize", tb.fontSize ?? 14); document.getElementById("vTbSize").textContent = tb.fontSize ?? 14;
+  const tProj = (tb.projectColor || "#949bb3").slice(0, 7);
+  setVal("tProj", tProj); document.getElementById("lbl-tProj").textContent = tProj;
+  const tTitle = (tb.titleColor || "#e4e8f5").slice(0, 7);
+  setVal("tTitle", tTitle); document.getElementById("lbl-tTitle").textContent = tTitle;
+
+  document.getElementById("eAutoDim").checked = Boolean(st.effects?.sidebarAutoDim);
+  document.getElementById("eSendGlow").checked = st.effects?.sendBtnGlow !== false;
+  document.getElementById("eTitleClock").checked = Boolean(st.effects?.showTitleClock);
+
+  const fav = st.favorites || {};
+  document.getElementById("fEnabled").checked = fav.enabled !== false;
+  document.getElementById("fShowStar").checked = fav.showStarOnRow !== false;
+  setVal("fRowStyle", fav.rowStyle || "left-bar");
+  setVal("fDefIcon", fav.defaultIcon || "★");
+  const fCol = (fav.defaultColor || "#f59e0b").slice(0, 7);
+  setVal("fDefCol", fCol); document.getElementById("lbl-fDefCol").textContent = fCol;
+  document.getElementById("fGuardComp").checked = fav.guardComposer !== false;
+  document.getElementById("fGuardFrame").checked = fav.guardFrame !== false;
+  document.getElementById("fGuardTitle").checked = fav.guardTitlebar !== false;
+
+  setVal("customCssBox", st.customCss || "");
+}
+
+function renderStatus() {
+  const st = appData.status;
+  if (!st) return;
+  const dot = document.getElementById("cdpDot");
+  const txt = document.getElementById("cdpText");
+  const banner = document.getElementById("cdpBanner");
+  const count = st.attachedTargets?.length || 0;
+  const mem = st.memMb ? " • " + st.memMb + "MB" : "";
+  if (st.cdpReachable && count > 0) {
+    dot.classList.add("ok");
+    txt.textContent = "Go Đang chạy (" + count + ")" + mem;
+    banner?.classList.remove("show");
+  } else {
+    dot.classList.remove("ok");
+    txt.textContent = (st.cdpReachable ? "Chờ cửa sổ" : "Mất kết nối CDP") + mem;
+    banner?.classList.toggle("show", !st.cdpReachable);
+  }
+}
+
+document.querySelectorAll(".tab").forEach((t) => {
+  t.onclick = () => {
+    document.querySelectorAll(".tab, .section").forEach((x) => x.classList.remove("active"));
+    t.classList.add("active");
+    document.getElementById("tab-" + t.dataset.tab).classList.add("active");
+  };
+});
+
+document.getElementById("toggleBtn").onclick = () => applyImmediate({ enabled: !appData.state?.enabled });
+document.getElementById("liteBtn").onclick = () => applyImmediate({ enabled: true, effects: { liteMode: !appData.state?.effects?.liteMode } });
+document.getElementById("disableLiteNow").onclick = () => applyImmediate({ enabled: true, effects: { liteMode: false }, borders: { animateBorders: true } });
+document.getElementById("resetBtn").onclick = async () => {
+  const res = await api("/api/preset", { method: "POST", body: JSON.stringify({ presetId: "original" }) });
+  if (res.state) { appData.state = res.state; syncControlValuesOnly(); renderIconsIfChanged(true); toast("Đã khôi phục giao diện gốc"); }
+};
+
+document.getElementById("qMode").onchange = (e) => applyImmediate({ enabled: true, mode: e.target.value });
+document.getElementById("qActiveAnim").onchange = (e) => applyWithAnimAutoEnable({ enabled: true, borders: { activeRowAnim: e.target.value } }, e.target.value !== "static");
+document.getElementById("qCompAnim").onchange = (e) => {
+  const v = e.target.value;
+  const style = appData.state?.borders?.composerStyle === "none" ? "rainbow" : appData.state?.borders?.composerStyle;
+  applyWithAnimAutoEnable({ enabled: true, borders: { composerStyle: style, composerAnim: v } }, v !== "static");
+};
+document.getElementById("qShowFab").onchange = (e) => applyImmediate({ ui: { showQuickFab: e.target.checked } });
+
+document.getElementById("bActiveStyle").onchange = (e) => applyImmediate({ enabled: true, borders: { activeRowStyle: e.target.value } });
+document.getElementById("bActiveAnim").onchange = (e) => applyWithAnimAutoEnable({ enabled: true, borders: { activeRowAnim: e.target.value } }, e.target.value !== "static");
+document.getElementById("bActiveW").oninput = (e) => { document.getElementById("vActiveW").textContent = e.target.value; scheduleCssPatch({ enabled: true, borders: { activeRowWidth: Number(e.target.value) } }); };
+document.getElementById("bActiveR").oninput = (e) => { document.getElementById("vActiveR").textContent = e.target.value; scheduleCssPatch({ enabled: true, borders: { activeRowRadius: Number(e.target.value) } }); };
+
+document.getElementById("bCompStyle").onchange = (e) => applyImmediate({ enabled: true, borders: { composerStyle: e.target.value } });
+document.getElementById("bCompAnim").onchange = (e) => {
+  const v = e.target.value;
+  const style = appData.state?.borders?.composerStyle === "none" ? "rainbow" : appData.state?.borders?.composerStyle;
+  applyWithAnimAutoEnable({ enabled: true, borders: { composerStyle: style, composerAnim: v } }, v !== "static");
+};
+document.getElementById("bCompW").oninput = (e) => { document.getElementById("vCompW").textContent = e.target.value; scheduleCssPatch({ enabled: true, borders: { composerWidth: Number(e.target.value) } }); };
+document.getElementById("bCompR").oninput = (e) => { document.getElementById("vCompR").textContent = e.target.value; scheduleCssPatch({ enabled: true, borders: { composerRadius: Number(e.target.value) } }); };
+document.getElementById("bNewConvStyle").onchange = (e) => scheduleCssPatch({ enabled: true, borders: { newConvStyle: e.target.value } });
+
+document.getElementById("bAnim").onchange = (e) => applyWithAnimAutoEnable({ enabled: true, borders: { animateBorders: e.target.checked } }, e.target.checked);
+document.getElementById("bSpeed").oninput = (e) => { document.getElementById("vSpeed").textContent = e.target.value; scheduleCssPatch({ enabled: true, borders: { animationSpeed: Number(e.target.value) } }); };
+document.getElementById("eGlow").oninput = (e) => { document.getElementById("vGlow").textContent = e.target.value; scheduleCssPatch({ enabled: true, effects: { glowIntensity: Number(e.target.value) } }); };
+document.getElementById("eBlur").oninput = (e) => { document.getElementById("vBlur").textContent = e.target.value; scheduleCssPatch({ enabled: true, effects: { glassBlur: Number(e.target.value) } }); };
+document.getElementById("bCardR").oninput = (e) => { document.getElementById("vCardR").textContent = e.target.value; scheduleCssPatch({ enabled: true, borders: { cardRadius: Number(e.target.value) } }); };
+document.getElementById("bCardW").oninput = (e) => { document.getElementById("vCardW").textContent = e.target.value; scheduleCssPatch({ enabled: true, borders: { cardBorderWidth: Number(e.target.value) } }); };
+document.getElementById("bCardGap").oninput = (e) => { document.getElementById("vCardGap").textContent = e.target.value; scheduleCssPatch({ enabled: true, borders: { cardGap: Number(e.target.value) } }); };
+document.getElementById("eTopGlow").onchange = (e) => scheduleCssPatch({ enabled: true, effects: { ambientTopGlow: e.target.checked } });
+document.getElementById("eHoverSlide").onchange = (e) => scheduleCssPatch({ enabled: true, effects: { rowHoverSlide: e.target.checked } });
+document.getElementById("bSidebarDiv").onchange = (e) => scheduleCssPatch({ enabled: true, borders: { sidebarDivider: e.target.checked } });
+document.getElementById("eParticles").onchange = (e) => applyWithAnimAutoEnable({ enabled: true, effects: { ambientParticles: e.target.value } }, e.target.value !== "none");
+document.getElementById("eHoliday").onchange = (e) => scheduleCssPatch({ enabled: true, effects: { holidaySnow: e.target.value } });
+document.getElementById("eHue").oninput = (e) => { document.getElementById("vHue").textContent = e.target.value; scheduleCssPatch({ enabled: true, effects: { holidayHue: Number(e.target.value) } }); };
+
+document.getElementById("ridgePresetVillage").onclick = () => {
+  saveRidgeItems([
+    { id: "v-house", iconId: "pixel-house", name: "Nhà Pixel", side: "left", size: 25, anim: "none" },
+    { id: "v-tree1", iconId: "pixel-tree", name: "Cây thông", side: "left", size: 24, anim: "none" },
+    { id: "v-cat", iconId: "pixel-cat", name: "Mèo Pixel", side: "left", size: 20, anim: "bob" },
+    { id: "v-slime", iconId: "pixel-slime", name: "Slime", side: "left", size: 20, anim: "bob-slow" },
+    { id: "v-fox", iconId: "pixel-fox", name: "Cáo Pixel", side: "right", size: 20, anim: "bob-slow" },
+    { id: "v-tree2", iconId: "pixel-tree", name: "Cây thông", side: "right", size: 24, anim: "none" },
+    { id: "v-peng", iconId: "pixel-penguin", name: "Cánh cụt", side: "right", size: 20, anim: "bob" },
+  ]);
+  toast("Đã nạp bộ Làng Pixel");
+};
+document.getElementById("ridgePresetClub").onclick = () => {
+  const crest = appData.state?.icons?.brandIconId && appData.state.icons.brandIconId !== "none" ? appData.state.icons.brandIconId : "crest-blue";
+  saveRidgeItems([
+    { id: "c-l", iconId: crest, name: "Logo CLB", side: "left", size: 28, anim: "bob" },
+    { id: "c-ball", iconId: "football", name: "Bóng đá", side: "left", size: 22, anim: "spin" },
+    { id: "c-cup", iconId: "trophy", name: "Cúp vô địch", side: "right", size: 26, anim: "float" },
+    { id: "c-r", iconId: crest, name: "Logo CLB", side: "right", size: 28, anim: "bob" },
+  ]);
+  toast("Đã nạp bộ Bóng đá");
+};
+document.getElementById("ridgeClearBtn").onclick = () => { saveRidgeItems([]); toast("Đã xóa icon trên thanh chat"); };
+document.getElementById("eRidgeSnowBank").onchange = (e) => applyImmediate({ enabled: true, effects: { ridgeSnowBank: e.target.checked } });
+document.getElementById("eRidgeSnowBank2").onchange = (e) => applyImmediate({ enabled: true, effects: { ridgeSnowBank: e.target.checked } });
+document.getElementById("eRidgeLineStyle").onchange = (e) => scheduleCssPatch({ enabled: true, effects: { ridgeSnowBank: true, ridgeLineStyle: e.target.value } });
+document.getElementById("eRidgeLineAnim").onchange = (e) => applyWithAnimAutoEnable({ enabled: true, effects: { ridgeSnowBank: true, ridgeLineAnim: e.target.value } }, e.target.value !== "static");
+document.getElementById("eRidgeH").oninput = (e) => { document.getElementById("vRidgeH").textContent = e.target.value; scheduleCssPatch({ enabled: true, effects: { ridgeSnowBank: true, ridgeLineHeight: Number(e.target.value) } }); };
+document.getElementById("eRidgeCol").oninput = (e) => { document.getElementById("lbl-ridgeLineColor").textContent = e.target.value; scheduleCssPatch({ enabled: true, effects: { ridgeSnowBank: true, ridgeLineStyle: "custom", ridgeLineColor: e.target.value } }); };
+
+document.getElementById("iBrandMode").onchange = (e) => applyImmediate({ enabled: true, icons: { brandMode: e.target.value } });
+document.getElementById("iActiveRowIcon").onchange = (e) => applyImmediate({ enabled: true, icons: { activeRowIcon: e.target.checked } });
+document.getElementById("iWmEnabled").onchange = (e) => scheduleCssPatch({ enabled: true, icons: { watermarkEnabled: e.target.checked } });
+document.getElementById("iWmMode").onchange = (e) => scheduleCssPatch({ enabled: true, icons: { watermarkMode: e.target.value } });
+document.getElementById("iWmOp").oninput = (e) => { document.getElementById("vWmOp").textContent = e.target.value; scheduleCssPatch({ enabled: true, icons: { watermarkOpacity: Number(e.target.value) / 100 } }); };
+document.getElementById("iWmSize").oninput = (e) => { document.getElementById("vWmSize").textContent = e.target.value; scheduleCssPatch({ enabled: true, icons: { watermarkSize: Number(e.target.value) } }); };
+
+// Layout & Typography
+document.getElementById("lFont").onchange = (e) => scheduleCssPatch({ enabled: true, layout: { fontFamily: e.target.value } });
+document.getElementById("lCustomFont").oninput = (e) => scheduleCssPatch({ enabled: true, layout: { fontFamily: "custom", customFontName: e.target.value } });
+document.getElementById("lFontSize").oninput = (e) => { document.getElementById("vFontSize").textContent = e.target.value; scheduleCssPatch({ enabled: true, layout: { fontSize: Number(e.target.value) } }); };
+document.getElementById("lSbFontSize").oninput = (e) => { document.getElementById("vSbFontSize").textContent = e.target.value; scheduleCssPatch({ enabled: true, layout: { sidebarFontSize: Number(e.target.value) } }); };
+document.getElementById("lSbDensity").onchange = (e) => scheduleCssPatch({ enabled: true, layout: { sidebarDensity: e.target.value } });
+document.getElementById("lConvW").oninput = (e) => { const v = Number(e.target.value); document.getElementById("vConvW").textContent = v >= 96 ? "Toàn màn hình" : v + "rem"; scheduleCssPatch({ enabled: true, layout: { conversationWidth: v } }); };
+document.getElementById("lBubbleStyle").onchange = (e) => scheduleCssPatch({ enabled: true, layout: { bubbleStyle: e.target.value } });
+document.getElementById("lBubbleR").oninput = (e) => { document.getElementById("vBubbleR").textContent = e.target.value; scheduleCssPatch({ enabled: true, layout: { bubbleRadius: Number(e.target.value) } }); };
+document.getElementById("lCodeR").oninput = (e) => { document.getElementById("vCodeR").textContent = e.target.value; scheduleCssPatch({ enabled: true, layout: { codeRadius: Number(e.target.value) } }); };
+
+// Navigator Dots
+document.getElementById("nVis").onchange = (e) => scheduleCssPatch({ enabled: true, navigator: { visibility: e.target.value } });
+document.getElementById("nShape").onchange = (e) => scheduleCssPatch({ enabled: true, navigator: { shape: e.target.value } });
+document.getElementById("nSize").oninput = (e) => { document.getElementById("vNavSize").textContent = e.target.value; scheduleCssPatch({ enabled: true, navigator: { size: Number(e.target.value) } }); };
+document.getElementById("nDot").oninput = (e) => { document.getElementById("lbl-nDot").textContent = e.target.value; scheduleCssPatch({ enabled: true, navigator: { dotColor: e.target.value } }); };
+document.getElementById("nAct").oninput = (e) => { document.getElementById("lbl-nAct").textContent = e.target.value; scheduleCssPatch({ enabled: true, navigator: { activeColor: e.target.value } }); };
+document.getElementById("nGlow").onchange = (e) => scheduleCssPatch({ enabled: true, navigator: { glow: e.target.checked } });
+document.getElementById("nRainbow").onchange = (e) => scheduleCssPatch({ enabled: true, navigator: { rainbow: e.target.checked } });
+
+// Titlebar Breadcrumbs
+document.getElementById("tStyle").onchange = (e) => scheduleCssPatch({ enabled: true, titlebar: { style: e.target.value } });
+document.getElementById("tWeight").onchange = (e) => scheduleCssPatch({ enabled: true, titlebar: { fontWeight: Number(e.target.value) } });
+document.getElementById("tSize").oninput = (e) => { document.getElementById("vTbSize").textContent = e.target.value; scheduleCssPatch({ enabled: true, titlebar: { fontSize: Number(e.target.value) } }); };
+document.getElementById("tProj").oninput = (e) => { document.getElementById("lbl-tProj").textContent = e.target.value; scheduleCssPatch({ enabled: true, titlebar: { projectColor: e.target.value } }); };
+document.getElementById("tTitle").oninput = (e) => { document.getElementById("lbl-tTitle").textContent = e.target.value; scheduleCssPatch({ enabled: true, titlebar: { titleColor: e.target.value } }); };
+
+// Bonus Effects
+document.getElementById("eAutoDim").onchange = (e) => scheduleCssPatch({ enabled: true, effects: { sidebarAutoDim: e.target.checked } });
+document.getElementById("eSendGlow").onchange = (e) => scheduleCssPatch({ enabled: true, effects: { sendBtnGlow: e.target.checked } });
+document.getElementById("eTitleClock").onchange = (e) => applyImmediate({ enabled: true, effects: { showTitleClock: e.target.checked } });
+
+// Favorites & Anti-Mistype Guard
+document.getElementById("fEnabled").onchange = (e) => applyImmediate({ enabled: true, favorites: { enabled: e.target.checked } });
+document.getElementById("fShowStar").onchange = (e) => applyImmediate({ enabled: true, favorites: { showStarOnRow: e.target.checked } });
+document.getElementById("fRowStyle").onchange = (e) => scheduleCssPatch({ enabled: true, favorites: { rowStyle: e.target.value } });
+document.getElementById("fDefIcon").onchange = (e) => applyImmediate({ enabled: true, favorites: { defaultIcon: e.target.value } });
+document.getElementById("fDefCol").oninput = (e) => { document.getElementById("lbl-fDefCol").textContent = e.target.value; scheduleCssPatch({ enabled: true, favorites: { defaultColor: e.target.value } }); };
+document.getElementById("fGuardComp").onchange = (e) => applyImmediate({ enabled: true, favorites: { guardComposer: e.target.checked } });
+document.getElementById("fGuardFrame").onchange = (e) => scheduleCssPatch({ enabled: true, favorites: { guardFrame: e.target.checked } });
+document.getElementById("fGuardTitle").onchange = (e) => applyImmediate({ enabled: true, favorites: { guardTitlebar: e.target.checked } });
+document.getElementById("refreshFavBtn").onclick = async () => {
+  const res = await api("/api/bootstrap");
+  if (res.state) { appData = res; syncControlValuesOnly(); renderFavoritesIfChanged(true); toast("Đã làm mới danh sách"); }
+};
+
+// Uploads (Icons & Wallpaper)
+function resizeUpload(file, maxDim, mimeOut, quality) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = String(reader.result || "");
+      if (file.type.includes("svg")) { resolve(raw); return; }
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL(mimeOut, quality));
+      };
+      img.onerror = () => resolve(raw);
+      img.src = raw;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById("uploadIconBtn").onclick = () => document.getElementById("iconFileInput").click();
+document.getElementById("iconFileInput").onchange = async (ev) => {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const cleanName = file.name.replace(/\.[^.]+$/, "").slice(0, 18) || "Logo riêng";
+  const dataUrl = await resizeUpload(file, 256, "image/png", 0.92);
+  const id = "custom-" + Date.now();
+  const uploadedIcons = [...(appData.state?.icons?.uploadedIcons || []), { id, name: cleanName, dataUrl }];
+  const targetSide = document.getElementById("addTargetSide").value || "left";
+  const ridgeItems = [...(appData.state?.icons?.ridgeItems || []), { id: id + "-r", iconId: id, name: cleanName, dataUrl, side: targetSide, size: 28, anim: "bob" }];
+  await applyImmediate({ enabled: true, effects: { composerRidge: "custom" }, icons: { uploadedIcons, ridgeItems } });
+  toast("Đã tải & gắn lên thanh chat: " + cleanName);
+  ev.target.value = "";
+};
+
+document.getElementById("uploadWallBtn").onclick = () => document.getElementById("wallFileInput").click();
+document.getElementById("wallFileInput").onchange = async (ev) => {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const cleanName = file.name.replace(/\.[^.]+$/, "").slice(0, 18) || "Ảnh nền";
+  const dataUrl = await resizeUpload(file, 1400, "image/webp", 0.82);
+  const id = "custom-wall-" + Date.now();
+  const uploadedIcons = [...(appData.state?.icons?.uploadedIcons || []), { id, name: cleanName, dataUrl }];
+  await applyImmediate({
+    enabled: true,
+    icons: { uploadedIcons, watermarkEnabled: true, watermarkMode: "wallpaper", watermarkIconId: id, watermarkOpacity: 0.14 },
+  });
+  toast("Đã đặt ảnh nền khung chat: " + cleanName);
+  ev.target.value = "";
+};
+
+document.getElementById("applyCssBtn").onclick = () => { scheduleCssPatch({ enabled: true, customCss: document.getElementById("customCssBox").value }); toast("Đã áp dụng CSS tùy chỉnh"); };
+document.getElementById("clearCssBtn").onclick = () => { document.getElementById("customCssBox").value = ""; scheduleCssPatch({ customCss: "" }); toast("Đã xóa CSS tùy chỉnh"); };
+document.getElementById("exportBtn").onclick = async () => { await navigator.clipboard.writeText(JSON.stringify(appData.state, null, 2)); toast("Đã sao chép JSON"); };
+document.getElementById("importBtn").onclick = async () => {
+  const raw = prompt("Dán nội dung JSON cấu hình Theme Studio:");
+  if (!raw) return;
+  try {
+    const res = await api("/api/replace", { method: "POST", body: raw });
+    if (res.state) { appData.state = res.state; syncControlValuesOnly(); renderIconsIfChanged(true); toast("Đã nhập cấu hình thành công"); }
+  } catch (err) { toast("JSON không hợp lệ"); }
+};
+
+async function init() {
+  appData = await api("/api/bootstrap");
+  buildStaticGrids();
+  syncControlValuesOnly();
+  renderIconsIfChanged(true);
+  renderFavoritesIfChanged(true);
+  renderStatus();
+  setInterval(async () => {
+    if (document.hidden) return;
+    try { appData.status = await api("/api/status"); renderStatus(); } catch {}
+  }, 5000);
+}
+init();
+</script>
+</body>
+</html>

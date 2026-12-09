@@ -1,0 +1,7 @@
+# Compiled Go binary (rebuilt automatically by scripts/install.mjs)
+sidecars/theme-daemon/theme-daemon
+*.tmp
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
